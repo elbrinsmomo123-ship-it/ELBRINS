@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مكتبتي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#1f5f8b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap">
+<style>
+:root{--bg:#eef2f4;--card:#fff;--ink:#14232b;--mute:#5b6b74;--line:#d3dde2;--acc:#1f5f8b;--onacc:#fff;--ok:#1d7a4f}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#17262e;--ink:#e6eef2;--mute:#93a5af;--line:#27393f;--acc:#5aa9d6;--onacc:#0b1a22;--ok:#52c58a}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.7 Tajawal,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{position:sticky;top:0;background:var(--acc);color:var(--onacc);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;z-index:5;margin-top:calc(-1 * env(safe-area-inset-top))}
+header h1{font:800 20px/1.3 Tajawal,sans-serif;margin:0;flex:1}
+header button{background:none;border:0;color:inherit;font:inherit;font-size:22px;cursor:pointer;padding:4px 8px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 10px;color:inherit;text-decoration:none}
+a.row:hover{border-color:var(--acc)}
+.row .t{flex:1;min-width:0}
+.row b{font-weight:500;display:block}
+.row small{color:var(--mute)}
+.ico{font-size:24px}
+.btn{font:inherit;font-size:15px;border:1px solid var(--acc);background:none;color:var(--acc);border-radius:8px;padding:4px 12px;cursor:pointer;white-space:nowrap}
+.btn.fill{background:var(--acc);color:var(--onacc)}
+.btn.ok{border-color:var(--ok);color:var(--ok)}
+.btn:focus-visible,a:focus-visible,header button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.empty{color:var(--mute);text-align:center;padding:40px 0}
+#net{background:#b45309;color:#fff;text-align:center;font-size:14px;padding:2px;display:none}
+dialog{width:min(720px,100%);border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+.dh{display:flex;align-items:center;padding:10px 16px;gap:8px}
+.dh b{flex:1}
+dialog video,dialog audio,dialog iframe{display:block;width:100%;border:0}
+dialog video,dialog iframe{aspect-ratio:16/9;background:#000}
+dialog iframe.pdf{aspect-ratio:auto;height:70vh;background:#fff}
+dialog audio{padding:16px}
+.note{padding:10px 16px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header><button id="back" aria-label="رجوع" hidden>›</button><h1 id="ttl">مكتبتي</h1></header>
+<div id="net">أنت غير متصل — المحتوى المحمّل فقط متاح</div>
+<main id="app"></main>
+<dialog id="dlg"><div class="dh"><b id="dt"></b><button class="btn" id="dc">إغلاق</button></div><div id="db"></div></dialog>
+<script>
+const $=s=>document.querySelector(s),app=$('#app'),MC='media-v1';
+const ICON={video:'🎬',audio:'🎧',pdf:'📖',youtube:'▶️',link:'🔗'};
+let D,cached=new Set(),blobUrl;
+const abs=u=>new URL(u,location.href).href;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const canCache=it=>['video','audio','pdf'].includes(it.type);
+
+async function refresh(){try{const c=await caches.open(MC);cached=new Set((await c.keys()).map(r=>r.url))}catch{}}
+async function load(){
+  try{D=await (await fetch('content.json')).json()}
+  catch{app.innerHTML='<p class="empty">تعذّر تحميل المحتوى.</p>';return}
+  document.title=D.title;await refresh();route();
+}
+function setHead(t,back){$('#ttl').textContent=t;const b=$('#back');b.hidden=!back;b.onclick=()=>location.hash=back}
+function route(){
+  const [,k,i,,j]=location.hash.split('/');const c=D.categories[i],l=c&&c.levels[j];
+  if(k==='c'&&l)return items(c,l,i,j);
+  if(k==='c'&&c)return levels(c,i);
+  cats();
+}
+function cats(){
+  setHead(D.title,'');
+  app.innerHTML=D.categories.map((c,i)=>`<a class="row" href="#/c/${i}"><div class="t"><b>${esc(c.name)}</b><small>${c.levels.length} مستوى</small></div></a>`).join('')||'<p class="empty">لا توجد فئات بعد.</p>';
+}
+function levels(c,i){
+  setHead(c.name,'#');
+  app.innerHTML=c.levels.map((l,j)=>`<a class="row" href="#/c/${i}/l/${j}"><div class="t"><b>${esc(l.name)}</b><small>${l.items.length} عنصر</small></div></a>`).join('')||'<p class="empty">لا توجد مستويات بعد.</p>';
+}
+function items(c,l,i,j){
+  setHead(l.name,'#/c/'+i);
+  app.innerHTML=l.items.map((it,n)=>{
+    const has=cached.has(abs(it.url));
+    return `<div class="row"><span class="ico">${ICON[it.type]||ICON.link}</span><div class="t"><b>${esc(it.title)}</b><small>${has?'محمّل للأوفلاين':canCache(it)?'أونلاين':'يحتاج إنترنت'}</small></div>
+    <button class="btn fill" data-play="${n}">${it.type==='link'?'فتح':'تشغيل'}</button>
+    ${canCache(it)?`<button class="btn ${has?'ok':''}" data-dl="${n}">${has?'حذف':'تحميل'}</button>`:''}</div>`}).join('')||'<p class="empty">لا توجد عناصر بعد.</p>';
+  app.onclick=async e=>{
+    const p=e.target.dataset.play,d=e.target.dataset.dl;
+    if(p!=null)play(l.items[p]);
+    if(d!=null)await toggle(l.items[d],e.target,()=>items(c,l,i,j));
+  };
+}
+async function toggle(it,btn,redo){
+  const u=abs(it.url),c=await caches.open(MC);
+  if(cached.has(u)){await c.delete(u);await refresh();return redo()}
+  btn.disabled=true;btn.textContent='جارٍ التحميل…';
+  try{
+    const r=await fetch(u,{mode:'cors'});if(!r.ok)throw 0;
+    await c.put(u,r);
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  }catch{alert('تعذّر تحميل هذا الملف. غالباً موقع الملف لا يسمح بالتحميل من تطبيقك. ارفع الملف على استضافة تملكها (مثل Cloudflare R2) وضع رابطها.')}
+  await refresh();redo();
+}
+function yt(u){const m=u.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);return m&&'https://www.youtube.com/embed/'+m[1]}
+async function play(it){
+  const dlg=$('#dlg'),db=$('#db'),u=abs(it.url);
+  if(it.type==='link'){open(it.url,'_blank','noopener');return}
+  $('#dt').textContent=it.title;
+  let src=u,note='';
+  if(canCache(it)&&cached.has(u)){
+    const r=await (await caches.open(MC)).match(u);
+    if(r){blobUrl=URL.createObjectURL(await r.blob());src=blobUrl}
+  }
+  if(it.type==='video')db.innerHTML=`<video controls playsinline src="${esc(src)}"></video>`;
+  else if(it.type==='audio')db.innerHTML=`<audio controls src="${esc(src)}"></audio>`;
+  else if(it.type==='pdf')db.innerHTML=`<iframe class="pdf" src="${esc(src)}"></iframe><div class="note">إذا لم يظهر الكتاب، <a href="${esc(src)}" target="_blank" rel="noopener">افتحه في نافذة جديدة</a>.</div>`;
+  else if(it.type==='youtube'){const e=yt(it.url);db.innerHTML=e?`<iframe src="${e}" allowfullscreen></iframe>`:`<div class="note">رابط غير صالح.</div>`}
+  dlg.showModal();
+}
+$('#dlg').addEventListener('close',()=>{$('#db').innerHTML='';if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}});
+$('#dc').onclick=()=>$('#dlg').close();
+addEventListener('hashchange',()=>D&&route());
+const net=()=>$('#net').style.display=navigator.onLine?'none':'block';
+addEventListener('online',net);addEventListener('offline',net);net();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "title": "مكتبتي",
+  "categories": [
+    {
+      "name": "عيّنة: تعلّم",
+      "levels": [
+        {
+          "name": "المستوى الأول",
+          "items": [
+            { "title": "فيديو تجريبي", "type": "video", "url": "https://www.w3schools.com/html/mov_bbb.mp4" },
+            { "title": "صوتية تجريبية", "type": "audio", "url": "https://www.w3schools.com/html/horse.mp3" },
+            { "title": "كتاب تجريبي", "type": "pdf", "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" }
+          ]
+        },
+        {
+          "name": "المستوى الثاني",
+          "items": [
+            { "title": "فيديو يوتيوب (أونلاين فقط)", "type": "youtube", "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "عيّنة: فئة ثانية",
+      "levels": [
+        { "name": "مبتدئ", "items": [] }
+      ]
+    }
+  ]
+}
